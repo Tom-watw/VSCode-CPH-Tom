@@ -7,16 +7,31 @@ const viewId = 'cph-tom.manager';
 const storageKey = 'problemStorage';
 const defaults = { mode: 'workspace', path: '' };
 
+function isValidWindowsPath(value) {
+  // 盘符路径和 UNC 路径都需要完整的根，不能依赖当前驱动器。
+  const name = value.replaceAll('\\', '/');
+  const unc = name.startsWith('//');
+  if (!unc && !/^[a-z]:\//i.test(name)) return false;
+  const parts = name.slice(2).split('/');
+  if (unc && (!parts[0] || !parts[1])) return false;
+
+  // Windows 有时会悄悄去掉末尾的点和空格，先按原输入检查。
+  return parts.every((part, index) => {
+    const inShareRoot = unc && index < 2;
+    if (part === '.' || part === '..') return !inShareRoot;
+    if (part.length > 255 || /[<>:"|?*\x00-\x1f]|[. ]$/.test(part)) return false;
+    return inShareRoot || !/^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]) *(?:\.|$)/i.test(part);
+  });
+}
+
 async function validateFolder(value) {
-  if (!value || !path.isAbsolute(value) || value.includes('\0') ||
-      (process.platform === 'win32' && path.parse(value).root.length < 3)) {
-    return '请输入完整的文件夹绝对路径。';
-  }
+  const invalid = '路径不合法';
+  if (typeof value !== 'string' || !path.isAbsolute(value) || value.includes('\0')) return invalid;
+  if (process.platform === 'win32' && !isValidWindowsPath(value)) return invalid;
   try {
-    if (!(await stat(value)).isDirectory()) return '该路径指向文件，请选择文件夹。';
+    if (!(await stat(value)).isDirectory()) return invalid;
   } catch (error) {
-    // 允许预先指定尚未创建的目录。保存偏好时不创建目录。
-    if (error.code !== 'ENOENT') return '无法访问该路径，请检查路径和权限。';
+    return error.code === 'ENOENT' ? '路径不存在' : invalid;
   }
 }
 
@@ -63,12 +78,14 @@ function activate(context) {
         } else if (message?.type === 'save') {
           const { mode, path: folder } = message;
           if (mode !== 'workspace' && mode !== 'custom') return;
-          const value = { mode, path: context.globalState.get(storageKey, defaults).path };
           if (mode === 'custom') {
-            value.path = typeof folder === 'string' ? folder.trim() : '';
-            const error = await validateFolder(value.path);
+            const error = await validateFolder(folder);
             if (error) return reply({ type: 'error', text: error });
           }
+          const value = {
+            mode,
+            path: mode === 'custom' ? folder : context.globalState.get(storageKey, defaults).path
+          };
           try {
             await context.globalState.update(storageKey, value);
             reply({ type: 'saved' });

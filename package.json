@@ -2,7 +2,7 @@
   "name": "cph-tom",
   "displayName": "CPH-Tom",
   "description": "算法竞赛助手 CPH-Tom",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "tom-watw",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
@@ -13,6 +13,23 @@
   "categories": ["Other"],
   "main": "./extension.js",
   "contributes": {
+    "commands": [
+      {
+        "command": "cph-tom.openSettings",
+        "title": "偏好设置",
+        "category": "CPH-Tom",
+        "icon": "$(settings-gear)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "cph-tom.openSettings",
+          "when": "view == cph-tom.manager",
+          "group": "navigation"
+        }
+      ]
+    },
     "viewsContainers": {
       "activitybar": [
         { "id": "cph-tom", "title": "CPH-Tom", "icon": "media/rabbit.svg" }

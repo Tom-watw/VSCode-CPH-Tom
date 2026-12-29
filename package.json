@@ -1,0 +1,27 @@
+{
+  "name": "cph-tom",
+  "displayName": "CPH-Tom",
+  "description": "算法竞赛助手 CPH-Tom",
+  "version": "1.0.0",
+  "publisher": "tom-watw",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Tom-watw/VSCode-CPH-Tom.git"
+  },
+  "engines": { "vscode": "^1.100.0" },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "cph-tom", "title": "CPH-Tom", "icon": "media/rabbit.svg" }
+      ]
+    },
+    "views": {
+      "cph-tom": [
+        { "id": "cph-tom.manager", "name": "CPH-Tom", "type": "webview" }
+      ]
+    }
+  }
+}
